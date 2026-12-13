@@ -3,20 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>PluggaSmart</title>
+<title>PluggaSmart AI</title>
 <style>
   :root { --bg: #FFFDF0; --card: #FFFFFF; --pri: #F59E0B; --txt: #1F2937; --mut: #6B7280; --brd: #FDE68A; --grn: #10B981; --red: #EF4444; }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-  body { background: var(--bg); color: var(--txt); margin: 0; padding: 16px; display: flex; justify-content: center; }
+  body { background: var(--bg); color: var(--txt); margin: 0; padding: 16px; display: flex; justify-content: center; transition: background 0.3s; }
   .wrap { width: 100%; max-width: 480px; }
-  header { text-align: center; margin-bottom: 16px; }
-  header h1 { margin: 0; color: #B45309; font-size: 1.7rem; }
-  .card { background: var(--card); border: 2px solid var(--brd); border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(245,158,11,0.08); }
-  select, input, textarea { width: 100%; padding: 12px; border: 2px solid var(--brd); border-radius: 12px; font-size: 1rem; background: #FFFBEB; margin-top: 6px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  header h1 { margin: 0; color: #B45309; font-size: 1.6rem; }
+  .gear { background: var(--card); border: 2px solid var(--brd); border-radius: 14px; padding: 8px 12px; font-size: 1.3rem; cursor: pointer; }
+  .card { background: var(--card); border: 2px solid var(--brd); border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+  select, input, textarea { width: 100%; padding: 12px; border: 2px solid var(--brd); border-radius: 12px; font-size: 1rem; background: #FFFBEB; color: #1F2937; margin-top: 6px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .mbtn { background: var(--card); border: 2px solid var(--brd); border-radius: 16px; padding: 14px; text-align: left; cursor: pointer; }
-  .mbtn:active { background: #FEF3C7; transform: scale(0.98); }
-  .full { grid-column: span 2; background: linear-gradient(135deg, #FEF3C7, #FDE68A); border-color: var(--pri); }
+  .mbtn:active { transform: scale(0.98); opacity: 0.9; }
+  .full { grid-column: span 2; background: linear-gradient(135deg, #FEF3C7, #FDE68A); border-color: var(--pri); color: #1F2937; }
   .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 10px; }
   .pri { background: var(--pri); color: #fff; }
   .sec { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
@@ -25,23 +26,28 @@
   .sm { padding: 10px 12px; font-size: 0.85rem; width: auto; margin-top: 6px; white-space: nowrap; }
   .hide { display: none !important; }
   .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .fc { min-height: 170px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.2rem; font-weight: 700; padding: 20px; border-radius: 16px; background: #FFFBEB; border: 2px dashed var(--pri); cursor: pointer; }
+  .fc { min-height: 170px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.2rem; font-weight: 700; padding: 20px; border-radius: 16px; background: #FFFBEB; color: #1F2937; border: 2px dashed var(--pri); cursor: pointer; }
   .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
   .mc { height: 80px; background: var(--pri); color: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-  .mc.open { background: #fff; color: var(--txt); border: 2px solid var(--pri); }
+  .mc.open { background: #fff; color: #1F2937; border: 2px solid var(--pri); }
   .mc.ok { background: var(--grn); color: #fff; pointer-events: none; }
-  .fb { margin-top: 12px; padding: 14px; border-radius: 12px; background: #FEF2F2; border: 1px solid #FECACA; }
+  .fb { margin-top: 12px; padding: 14px; border-radius: 12px; background: #FEF2F2; color: #1F2937; border: 1px solid #FECACA; }
   .fb.ok { background: #ECFDF5; border-color: #A7F3D0; }
   .qrow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--brd); }
+  .swatches { display: flex; gap: 10px; margin-top: 8px; }
+  .swatch { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #9CA3AF; cursor: pointer; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>☀️ PluggaSmart</h1><small style="color:var(--mut)">Dina egna instuderingsfrågor & svar</small></header>
+  <header>
+    <div><h1>☀️ PluggaSmart</h1><small style="color:var(--mut)">Dina instuderingsfrågor & AI</small></div>
+    <button class="gear" onclick="openSet()">⚙️</button>
+  </header>
 
   <div id="v-home">
     <div class="card">
-      <b style="font-size:0.85rem;color:#92400E;">📁 Välj mapp:</b>
+      <b style="font-size:0.85rem;color:#B45309;">📁 Välj mapp:</b>
       <div style="display:flex;gap:6px;align-items:center;">
         <select id="f-sel" onchange="chgF()"></select>
         <button class="btn sec sm" onclick="newF()">+ Mapp</button>
@@ -53,15 +59,54 @@
     </div>
 
     <div class="grid">
-      <div class="mbtn" onclick="startQ('norm')"><b>1. Normalt test</b><br><small style="color:var(--mut)">Skriv svar & hantera fel</small></div>
+      <div class="mbtn full" onclick="openCam()"><b>📷 Fota frågor & svar (AI)</b><br><small style="color:#78350F">Ta bild på ditt papper så skapar AI:n en mapp med dina frågor</small></div>
+      <div class="mbtn" onclick="startQ('norm')"><b>1. Normalt test</b><br><small style="color:var(--mut)">AI-rättning & hantera fel</small></div>
       <div class="mbtn" onclick="startQ('rq')"><b>2. Re-Quiz</b><br><small style="color:var(--mut)">Kör om sparade fel</small></div>
       <div class="mbtn" onclick="openMem()"><b>3. Memory</b><br><small style="color:var(--mut)">Ensam eller P1 vs P2</small></div>
       <div class="mbtn" onclick="startFC()"><b>4. Flashcards</b><br><small style="color:var(--mut)">Vändbara pluggkort</small></div>
       <div class="mbtn" onclick="startQ('strict')"><b>5. Strikt läge</b><br><small style="color:var(--mut)">100 % exakt stavning</small></div>
       <div class="mbtn" onclick="startTime()"><b>6. Tidsjakt 60s</b><br><small style="color:var(--mut)">Roligt tempo + combo</small></div>
-      <div class="mbtn full" onclick="openMng()"><b>7. Skapa frågor & Dela mappar ➡️</b><br><small style="color:var(--mut)">Lägg in egna frågor, dela eller nollställ appen</small></div>
+      <div class="mbtn full" onclick="openMng()"><b>7. Skapa frågor & Dela mappar ➡️</b><br><small style="color:#78350F">Skriv egna frågor eller dela med kompisar</small></div>
     </div>
   </div>
+  <div id="v-set" class="hide">
+    <div class="nav"><button class="btn sec sm" onclick="home()">⬅ Tillbaka</button><b>⚙️ Inställningar</b></div>
+    <div class="card">
+      <h4 style="margin:0 0 6px;">🤖 AI-nyckel (För kamera & smart rättning)</h4>
+      <p style="font-size:0.8rem;color:var(--mut);margin:0 0 6px;">Klistra in din gratis Gemini API-nyckel från Google AI Studio:</p>
+      <input type="password" id="api-key" placeholder="Klistra in AIzaSy... här" onchange="saveKey()">
+      <p id="key-st" style="font-size:0.8rem;color:var(--grn);font-weight:700;margin:6px 0 0;"></p>
+    </div>
+    <div class="card">
+      <h4 style="margin:0 0 6px;">🎨 Bakgrundsfärg</h4>
+      <div class="swatches">
+        <div class="swatch" style="background:#FFFDF0" onclick="setTheme('yellow')"></div>
+        <div class="swatch" style="background:#ECFDF5" onclick="setTheme('green')"></div>
+        <div class="swatch" style="background:#EFF6FF" onclick="setTheme('blue')"></div>
+        <div class="swatch" style="background:#F5F3FF" onclick="setTheme('purple')"></div>
+        <div class="swatch" style="background:#1F2937" onclick="setTheme('dark')"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin:0 0 6px;">🎵 Lugn pluggmusik</h4>
+      <button id="mus-btn" class="btn pri" onclick="toggleMusic()">▶️ Starta pluggmusik</button>
+    </div>
+    <div class="card">
+      <button class="btn red" onclick="resetAll()">🔄 Nollställ hela appen</button>
+    </div>
+  </div>
+
+  <div id="v-cam" class="hide">
+    <div class="nav"><button class="btn sec sm" onclick="home()">⬅ Tillbaka</button><b>📷 AI-Kamera</b></div>
+    <div class="card">
+      <p style="font-size:0.85rem;color:var(--mut);margin-top:0;">Ta kort på dina instuderingsfrågor och svar. AI:n skapar automatiskt en mapp med <b>dina exakta frågor och svar</b>.</p>
+      <input type="text" id="cam-fname" placeholder="Namn på ny mapp (t.ex. Fysik)...">
+      <input type="file" id="cam-in" accept="image/*" capture="environment" class="hide" onchange="scanWithAI(event)">
+      <button class="btn pri" onclick="document.getElementById('cam-in').click()">📸 Ta bild & Skapa mapp</button>
+      <p id="ai-st" style="font-size:0.88rem;font-weight:700;color:#B45309;margin-top:12px;"></p>
+    </div>
+  </div>
+
   <div id="v-quiz" class="hide">
     <div class="nav"><button class="btn sec sm" onclick="home()">⬅ Avsluta</button><b id="q-badge">Test</b><span id="q-prog">1/1</span></div>
     <div class="card">
@@ -119,16 +164,48 @@
       <button class="btn sec" onclick="impF()">📥 Importera mapp</button>
     </div>
     <div class="card"><h4 style="margin:0 0 8px;">📋 Frågor i mappen</h4><div id="m-list"></div></div>
-    <div class="card"><button class="btn red" onclick="resetAll()">🔄 Nollställ hela appen</button></div>
   </div>
 </div>
 <script>
-const defDB = { cur: 'Exempelmapp', f: { 'Exempelmapp': [{q:'Vad heter Sveriges huvudstad?',a:'Stockholm'},{q:'Vad är H2O?',a:'Vatten'},{q:'Vilket år började WW2?',a:'1939'}] }, rq: [] };
+const defDB = { cur: 'Exempelmapp', f: { 'Exempelmapp': [{q:'Vad heter Sveriges huvudstad?',a:'Stockholm'},{q:'Vad är H2O?',a:'Vatten'},{q:'Vilket år började WW2?',a:'1939'}] }, rq: [], key: '', theme: 'yellow' };
 let db = JSON.parse(localStorage.getItem('psDB')) || JSON.parse(JSON.stringify(defDB));
-let tmr, qL=[], qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mSc=[0,0], mC=[], mO=[], mLk=false, tR=60, tS=0, tC=0;
+let tmr, qL=[], qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mSc=[0,0], mC=[], mO=[], mLk=false, tR=60, tS=0, tC=0, audCtx=null, musInt=null;
 
 function save() { localStorage.setItem('psDB', JSON.stringify(db)); ui(); }
+function applyTheme() {
+  const th = {
+    yellow: ['#FFFDF0','#FFFFFF','#1F2937','#FDE68A'],
+    green: ['#ECFDF5','#FFFFFF','#1F2937','#A7F3D0'],
+    blue: ['#EFF6FF','#FFFFFF','#1F2937','#BFDBFE'],
+    purple: ['#F5F3FF','#FFFFFF','#1F2937','#DDD6FE'],
+    dark: ['#111827','#1F2937','#F9FAFB','#374151']
+  }[db.theme || 'yellow'];
+  document.documentElement.style.setProperty('--bg', th[0]);
+  document.documentElement.style.setProperty('--card', th[1]);
+  document.documentElement.style.setProperty('--txt', th[2]);
+  document.documentElement.style.setProperty('--brd', th[3]);
+}
+function setTheme(t) { db.theme = t; applyTheme(); save(); }
+
+function toggleMusic() {
+  const btn = document.getElementById('mus-btn');
+  if(musInt) { clearInterval(musInt); musInt = null; btn.innerText = '▶️ Starta pluggmusik'; return; }
+  audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
+  const notes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63]; let ni = 0;
+  const playNote = () => {
+    const osc = audCtx.createOscillator(), g = audCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = notes[ni % notes.length]; ni++;
+    g.gain.setValueAtTime(0.04, audCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audCtx.currentTime + 1.4);
+    osc.connect(g); g.connect(audCtx.destination);
+    osc.start(); osc.stop(audCtx.currentTime + 1.5);
+  };
+  playNote(); musInt = setInterval(playNote, 1500);
+  btn.innerText = '⏸️ Pausa pluggmusik';
+}
+
 function ui() {
+  applyTheme();
   const s = document.getElementById('f-sel'); s.innerHTML = '';
   Object.keys(db.f).forEach(k => { let o=document.createElement('option'); o.value=k; o.innerText=k; if(k===db.cur)o.selected=true; s.appendChild(o); });
   document.getElementById('f-cnt').innerText = (db.f[db.cur]||[]).length + ' frågor';
@@ -141,10 +218,45 @@ function delF() {
   if(confirm('Ta bort mappen "' + db.cur + '"?')) { delete db.f[db.cur]; db.cur = Object.keys(db.f)[0]; save(); }
 }
 function resetAll() {
-  if(confirm('Vill du radera alla mappar och återställa appen?')) { localStorage.removeItem('psDB'); db = JSON.parse(JSON.stringify(defDB)); save(); home(); }
+  if(confirm('Radera alla mappar och återställ appen?')) { let k=db.key; localStorage.removeItem('psDB'); db = JSON.parse(JSON.stringify(defDB)); db.key=k; save(); home(); }
 }
-function show(id) { ['v-home','v-quiz','v-fc','v-mem','v-time','v-mng'].forEach(v=>document.getElementById(v).classList.add('hide')); document.getElementById(id).classList.remove('hide'); }
+function show(id) { ['v-home','v-set','v-cam','v-quiz','v-fc','v-mem','v-time','v-mng'].forEach(v=>document.getElementById(v).classList.add('hide')); document.getElementById(id).classList.remove('hide'); }
 function home() { clearInterval(tmr); document.getElementById('q-in').classList.remove('hide'); show('v-home'); ui(); }
+
+function openSet() { show('v-set'); document.getElementById('api-key').value = db.key || ''; document.getElementById('key-st').innerText = db.key ? '✅ AI-nyckel sparad!' : ''; }
+function saveKey() { db.key = document.getElementById('api-key').value.trim(); save(); document.getElementById('key-st').innerText = db.key ? '✅ AI-nyckel sparad!' : ''; }
+
+function openCam() {
+  if(!db.key) { alert('Lägg in din gratis Gemini API-nyckel under ⚙️ Inställningar uppe i hörnet först!'); return openSet(); }
+  show('v-cam'); document.getElementById('ai-st').innerText = '';
+}
+async function scanWithAI(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const st = document.getElementById('ai-st');
+  const fname = document.getElementById('cam-fname').value.trim() || ('Fotad mapp ' + (Object.keys(db.f).length + 1));
+  st.innerText = '⏳ AI:n läser av dina frågor och svar...';
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const base64 = reader.result.split(',')[1];
+    const prompt = 'Läs av alla frågor och svar på bilden exakt som användaren har skrivit dem. Hitta INTE på egna svar. Svara ENDAST med en giltig JSON-array i formatet: [{"q":"fråga 1","a":"svar 1"}]';
+    try {
+      const res = await fetch('https://googleapis.com' + db.key, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }] }] })
+      });
+      const data = await res.json();
+      if(data.error) throw new Error(data.error.message);
+      let raw = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed) && parsed.length > 0) {
+        db.f[fname] = parsed; db.cur = fname; save();
+        st.innerText = `✅ Klart! Skapade "${fname}" med ${parsed.length} frågor!`;
+        setTimeout(() => home(), 1500);
+      } else st.innerText = '❌ Hittade inga frågor och svar på bilden.';
+    } catch(err) { st.innerText = '❌ Fel: ' + err.message; }
+  };
+  reader.readAsDataURL(file);
+}
 
 function startQ(m) {
   qM = m; qL = m==='rq' ? [...db.rq] : [...(db.f[db.cur]||[])];
@@ -161,13 +273,33 @@ function sim(u, c) {
   const cl = s => s.toLowerCase().replace(/[.,!?]/g,'').trim();
   u=cl(u); c=cl(c); if(!u) return false; if(u===c) return true;
   let cw = c.split(/\s+/).filter(w=>w.length>2); if(!cw.length) return u===c;
-  return (cw.filter(w=>u.includes(w)).length / cw.length) >= 0.7;
+  return (cw.filter(w=>u.includes(w)).length / cw.length) >= 0.6;
 }
-function chkQ() {
+async function chkQ() {
   let u = document.getElementById('q-in').value, it = qL[qI];
+  if(!u.trim()) return;
   document.getElementById('q-in').disabled = true; document.getElementById('q-sub').classList.add('hide');
-  let ok = qM==='strict' ? (u.trim()===it.a.trim()) : sim(u, it.a);
   let fb = document.getElementById('q-fb'); fb.classList.remove('hide');
+  let ok = false;
+
+  if(qM === 'strict') {
+    ok = (u.trim() === it.a.trim());
+  } else if(db.key) {
+    fb.className = 'fb'; fb.innerHTML = '⏳ AI:n rättar ditt svar...';
+    try {
+      const prompt = `Fråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\nInnehåller elevens svar samma fakta/betydelse som facit (även om det är formulerat med andra ord)? Svara ENDAST JA eller NEJ.`;
+      const res = await fetch('https://googleapis.com' + db.key, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await res.json();
+      const ans = data.candidates[0].content.parts[0].text.trim().toUpperCase();
+      ok = ans.includes('JA');
+    } catch(e) { ok = sim(u, it.a); }
+  } else {
+    ok = sim(u, it.a);
+  }
+
   if(ok) {
     qS++; if(qM==='rq'){ db.rq = db.rq.filter(x=>x.q!==it.q); save(); }
     fb.className='fb ok'; fb.innerHTML=`<b>✅ Rätt!</b><br>Facit: ${it.a}<button class="btn grn" onclick="nxtQ()">Nästa ➡</button>`;
@@ -202,6 +334,8 @@ function flipFC() { fcF=!fcF; renFC(); }
 function moveFC(d) { let l=db.f[db.cur]; fcI=(fcI+d+l.length)%l.length; fcF=false; renFC(); }
 
 function openMem() { if((db.f[db.cur]||[]).length<2) return alert('Minst 2 frågor krävs!'); show('v-mem'); document.getElementById('m-set').classList.remove('hide'); document.getElementById('m-brd').classList.add('hide'); }
+function startMem(p) {
+  mP=p; mT=1; mSc=[0,0]; mO=[]; mLk=false; mC=[];
 function startMem(p) {
   mP=p; mT=1; mSc=[0,0]; mO=[]; mLk=false; mC=[];
   db.f[db.cur].slice(0,6).forEach((it,i)=>{ mC.push({id:i,t:'❓ '+it.q,ok:false}); mC.push({id:i,t:'💡 '+it.a,ok:false}); });
