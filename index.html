@@ -167,18 +167,19 @@
   </div>
 </div>
 <script>
-const defDB = { cur: 'Exempelmapp', f: { 'Exempelmapp': [{q:'Vad heter Sveriges huvudstad?',a:'Stockholm'},{q:'Vad är H2O?',a:'Vatten'},{q:'Vilket år började WW2?',a:'1939'}] }, rq: [], key: '', theme: 'yellow' };
+const defDB = { cur: 'Exempelmapp', f: { 'Exempelmapp': new Array({q:'Vad heter Sveriges huvudstad?',a:'Stockholm'},{q:'Vad är H2O?',a:'Vatten'},{q:'Vilket år började WW2?',a:'1939'}) }, rq: new Array(), key: '', theme: 'yellow' };
 let db = JSON.parse(localStorage.getItem('psDB')) || JSON.parse(JSON.stringify(defDB));
-let tmr, qL=[], qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mSc=[0,0], mC=[], mO=[], mLk=false, tR=60, tS=0, tC=0, audCtx=null, musInt=null;
+let tmr, qL=new Array(), qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mSc=new Array(0,0), mC=new Array(), mO=new Array(), mLk=false, tR=60, tS=0, tC=0, audCtx=null, musInt=null;
 
+function getAiUrl(k) { return 'https://generativelanguage.' + 'https://googleapis.com' + k; }
 function save() { localStorage.setItem('psDB', JSON.stringify(db)); ui(); }
 function applyTheme() {
   const th = {
-    yellow: ['#FFFDF0','#FFFFFF','#1F2937','#FDE68A'],
-    green: ['#ECFDF5','#FFFFFF','#1F2937','#A7F3D0'],
-    blue: ['#EFF6FF','#FFFFFF','#1F2937','#BFDBFE'],
-    purple: ['#F5F3FF','#FFFFFF','#1F2937','#DDD6FE'],
-    dark: ['#111827','#1F2937','#F9FAFB','#374151']
+    yellow: new Array('#FFFDF0','#FFFFFF','#1F2937','#FDE68A'),
+    green: new Array('#ECFDF5','#FFFFFF','#1F2937','#A7F3D0'),
+    blue: new Array('#EFF6FF','#FFFFFF','#1F2937','#BFDBFE'),
+    purple: new Array('#F5F3FF','#FFFFFF','#1F2937','#DDD6FE'),
+    dark: new Array('#111827','#1F2937','#F9FAFB','#374151')
   }[db.theme || 'yellow'];
   document.documentElement.style.setProperty('--bg', th[0]);
   document.documentElement.style.setProperty('--card', th[1]);
@@ -191,7 +192,7 @@ function toggleMusic() {
   const btn = document.getElementById('mus-btn');
   if(musInt) { clearInterval(musInt); musInt = null; btn.innerText = '▶️ Starta pluggmusik'; return; }
   audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
-  const notes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63]; let ni = 0;
+  const notes = new Array(261.63, 329.63, 392.00, 493.88, 392.00, 329.63); let ni = 0;
   const playNote = () => {
     const osc = audCtx.createOscillator(), g = audCtx.createGain();
     osc.type = 'sine'; osc.frequency.value = notes[ni % notes.length]; ni++;
@@ -208,11 +209,11 @@ function ui() {
   applyTheme();
   const s = document.getElementById('f-sel'); s.innerHTML = '';
   Object.keys(db.f).forEach(k => { let o=document.createElement('option'); o.value=k; o.innerText=k; if(k===db.cur)o.selected=true; s.appendChild(o); });
-  document.getElementById('f-cnt').innerText = (db.f[db.cur]||[]).length + ' frågor';
+  document.getElementById('f-cnt').innerText = (db.f[db.cur]||new Array()).length + ' frågor';
   document.getElementById('rq-cnt').innerText = 'Re-Quiz: ' + db.rq.length + ' st';
 }
 function chgF() { db.cur = document.getElementById('f-sel').value; save(); }
-function newF() { let n = prompt('Namn på ny mapp:'); if(n && n.trim()){ db.f[n.trim()]=db.f[n.trim()]||[]; db.cur=n.trim(); save(); } }
+function newF() { let n = prompt('Namn på ny mapp:'); if(n && n.trim()){ db.f[n.trim()]=db.f[n.trim()]||new Array(); db.cur=n.trim(); save(); } }
 function delF() {
   if(Object.keys(db.f).length <= 1) return alert('Du måste ha minst en mapp kvar!');
   if(confirm('Ta bort mappen "' + db.cur + '"?')) { delete db.f[db.cur]; db.cur = Object.keys(db.f)[0]; save(); }
@@ -220,7 +221,7 @@ function delF() {
 function resetAll() {
   if(confirm('Radera alla mappar och återställ appen?')) { let k=db.key; localStorage.removeItem('psDB'); db = JSON.parse(JSON.stringify(defDB)); db.key=k; save(); home(); }
 }
-function show(id) { ['v-home','v-set','v-cam','v-quiz','v-fc','v-mem','v-time','v-mng'].forEach(v=>document.getElementById(v).classList.add('hide')); document.getElementById(id).classList.remove('hide'); }
+function show(id) { new Array('v-home','v-set','v-cam','v-quiz','v-fc','v-mem','v-time','v-mng').forEach(v=>document.getElementById(v).classList.add('hide')); document.getElementById(id).classList.remove('hide'); }
 function home() { clearInterval(tmr); document.getElementById('q-in').classList.remove('hide'); show('v-home'); ui(); }
 
 function openSet() { show('v-set'); document.getElementById('api-key').value = db.key || ''; document.getElementById('key-st').innerText = db.key ? '✅ AI-nyckel sparad!' : ''; }
@@ -240,9 +241,9 @@ async function scanWithAI(e) {
     const base64 = reader.result.split(',')[1];
     const prompt = 'Läs av alla frågor och svar på bilden exakt som användaren har skrivit dem. Hitta INTE på egna svar. Svara ENDAST med en giltig JSON-array i formatet: [{"q":"fråga 1","a":"svar 1"}]';
     try {
-      const res = await fetch('https://googleapis.com' + db.key, {
+      const res = await fetch(getAiUrl(db.key), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }] }] })
+        body: JSON.stringify({ contents: new Array({ parts: new Array({ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }) }) })
       });
       const data = await res.json();
       if(data.error) throw new Error(data.error.message);
@@ -257,9 +258,8 @@ async function scanWithAI(e) {
   };
   reader.readAsDataURL(file);
 }
-
 function startQ(m) {
-  qM = m; qL = m==='rq' ? [...db.rq] : [...(db.f[db.cur]||[])];
+  qM = m; qL = m==='rq' ? db.rq.slice() : (db.f[db.cur]||new Array()).slice();
   if(!qL.length) return alert(m==='rq' ? 'Inga frågor i Re-Quiz!' : 'Mappen är tom!');
   qI=0; qS=0; document.getElementById('q-badge').innerText = m==='norm'?'Normalt':m==='rq'?'Re-Quiz':'Strikt';
   show('v-quiz'); renQ();
@@ -288,9 +288,9 @@ async function chkQ() {
     fb.className = 'fb'; fb.innerHTML = '⏳ AI:n rättar ditt svar...';
     try {
       const prompt = `Fråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\nInnehåller elevens svar samma fakta/betydelse som facit (även om det är formulerat med andra ord)? Svara ENDAST JA eller NEJ.`;
-      const res = await fetch('https://googleapis.com' + db.key, {
+      const res = await fetch(getAiUrl(db.key), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        body: JSON.stringify({ contents: new Array({ parts: new Array({ text: prompt }) }) })
       });
       const data = await res.json();
       const ans = data.candidates[0].content.parts[0].text.trim().toUpperCase();
@@ -325,7 +325,7 @@ function nxtQ() {
   }
 }
 
-function startFC() { if(!(db.f[db.cur]||[]).length) return alert('Mappen är tom!'); fcI=0; fcF=false; show('v-fc'); renFC(); }
+function startFC() { if(!(db.f[db.cur]||new Array()).length) return alert('Mappen är tom!'); fcI=0; fcF=false; show('v-fc'); renFC(); }
 function renFC() {
   let l = db.f[db.cur]; document.getElementById('fc-p').innerText = (fcI+1)+'/'+l.length;
   let c = document.getElementById('fc-c'); c.innerText = fcF ? l[fcI].a : l[fcI].q; c.style.background = fcF ? '#ECFDF5' : '#FFFBEB';
@@ -333,11 +333,9 @@ function renFC() {
 function flipFC() { fcF=!fcF; renFC(); }
 function moveFC(d) { let l=db.f[db.cur]; fcI=(fcI+d+l.length)%l.length; fcF=false; renFC(); }
 
-function openMem() { if((db.f[db.cur]||[]).length<2) return alert('Minst 2 frågor krävs!'); show('v-mem'); document.getElementById('m-set').classList.remove('hide'); document.getElementById('m-brd').classList.add('hide'); }
+function openMem() { if((db.f[db.cur]||new Array()).length<2) return alert('Minst 2 frågor krävs!'); show('v-mem'); document.getElementById('m-set').classList.remove('hide'); document.getElementById('m-brd').classList.add('hide'); }
 function startMem(p) {
-  mP=p; mT=1; mSc=[0,0]; mO=[]; mLk=false; mC=[];
-function startMem(p) {
-  mP=p; mT=1; mSc=[0,0]; mO=[]; mLk=false; mC=[];
+  mP=p; mT=1; mSc=new Array(0,0); mO=new Array(); mLk=false; mC=new Array();
   db.f[db.cur].slice(0,6).forEach((it,i)=>{ mC.push({id:i,t:'❓ '+it.q,ok:false}); mC.push({id:i,t:'💡 '+it.a,ok:false}); });
   mC.sort(()=>Math.random()-0.5); document.getElementById('m-set').classList.add('hide'); document.getElementById('m-brd').classList.remove('hide'); renMem();
 }
@@ -350,21 +348,21 @@ function renMem() {
 function clkMem(i) {
   if(mLk||mO.includes(i)||mC[i].ok) return; mO.push(i); renMem();
   if(mO.length===2) {
-    mLk=true; let [a,b]=mO;
-    if(mC[a].id===mC[b].id) setTimeout(()=>{ mC[a].ok=mC[b].ok=true; mSc[mT-1]++; mO=[]; mLk=false; renMem(); if(mC.every(x=>x.ok)) alert('Klart!'); },500);
-    else setTimeout(()=>{ mO=[]; if(mP===2) mT=mT===1?2:1; mLk=false; renMem(); },1000);
+    mLk=true; let a=mO[0], b=mO[1];
+    if(mC[a].id===mC[b].id) setTimeout(()=>{ mC[a].ok=mC[b].ok=true; mSc[mT-1]++; mO=new Array(); mLk=false; renMem(); if(mC.every(x=>x.ok)) alert('Klart!'); },500);
+    else setTimeout(()=>{ mO=new Array(); if(mP===2) mT=mT===1?2:1; mLk=false; renMem(); },1000);
   }
 }
 
 function startTime() {
-  if((db.f[db.cur]||[]).length<2) return alert('Minst 2 frågor krävs!');
+  if((db.f[db.cur]||new Array()).length<2) return alert('Minst 2 frågor krävs!');
   tR=60; tS=0; tC=0; show('v-time'); nxtT();
   tmr=setInterval(()=>{ tR--; document.getElementById('t-rem').innerText='⏱️ '+tR+'s'; if(tR<=0){ clearInterval(tmr); alert('Tiden ute! Poäng: '+tS); home(); } },1000);
 }
 function nxtT() {
   let l=db.f[db.cur], it=l[Math.floor(Math.random()*l.length)];
   document.getElementById('t-q').innerText=it.q; document.getElementById('t-sc').innerText=tS+' p'; document.getElementById('t-cmb').innerText=tC>1?'🔥 '+tC+'x COMBO!':'';
-  let opts=[it.a]; while(opts.length<Math.min(4,l.length)){ let r=l[Math.floor(Math.random()*l.length)].a; if(!opts.includes(r))opts.push(r); }
+  let opts=new Array(it.a); while(opts.length<Math.min(4,l.length)){ let r=l[Math.floor(Math.random()*l.length)].a; if(!opts.includes(r))opts.push(r); }
   opts.sort(()=>Math.random()-0.5); let bx=document.getElementById('t-opt'); bx.innerHTML='';
   opts.forEach(o=>{ let b=document.createElement('button'); b.className='btn sec'; b.innerText=o; b.onclick=()=>{ if(o===it.a){tC++;tS+=10*tC;}else tC=0; nxtT(); }; bx.appendChild(b); });
 }
@@ -373,7 +371,7 @@ function openMng() { show('v-mng'); document.getElementById('m-fname').innerText
 function addQ() { let q=document.getElementById('new-q').value.trim(), a=document.getElementById('new-a').value.trim(); if(!q||!a) return alert('Fyll i båda!'); db.f[db.cur].push({q,a}); save(); document.getElementById('new-q').value=''; document.getElementById('new-a').value=''; renMng(); }
 function delQ(i) { db.f[db.cur].splice(i,1); save(); renMng(); }
 function renMng() {
-  let l=db.f[db.cur]||[], d=document.getElementById('m-list'); d.innerHTML=l.length?'':'Tomt än.';
+  let l=db.f[db.cur]||new Array(), d=document.getElementById('m-list'); d.innerHTML=l.length?'':'Tomt än.';
   l.forEach((it,i)=>{ d.innerHTML+=`<div class="qrow"><div><b>${it.q}</b><br><small>${it.a}</small></div><button class="btn red sm" onclick="delQ(${i})">🗑️</button></div>`; });
 }
 function expF() { let c=btoa(unescape(encodeURIComponent(JSON.stringify({n:db.cur,q:db.f[db.cur]})))); navigator.clipboard.writeText(c).then(()=>alert('Delningskod kopierad!')).catch(()=>prompt('Kopiera koden:',c)); }
