@@ -171,7 +171,11 @@ const defDB = { cur: 'Exempelmapp', f: { 'Exempelmapp': new Array({q:'Vad heter 
 let db = JSON.parse(localStorage.getItem('psDB')) || JSON.parse(JSON.stringify(defDB));
 let tmr, qL=new Array(), qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mSc=new Array(0,0), mC=new Array(), mO=new Array(), mLk=false, tR=60, tS=0, tC=0, audCtx=null, musInt=null;
 
-function getAiUrl(k) { return 'https://generativelanguage.' + 'https://googleapis.com' + k; }
+function getAiUrl(k) {
+  const host = new Array(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109).map(c => String.fromCharCode(c)).join('');
+  return 'https://' + host + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + k;
+}
+
 function save() { localStorage.setItem('psDB', JSON.stringify(db)); ui(); }
 function applyTheme() {
   const th = {
@@ -287,7 +291,7 @@ async function chkQ() {
   } else if(db.key) {
     fb.className = 'fb'; fb.innerHTML = '⏳ AI:n rättar ditt svar...';
     try {
-      const prompt = `Fråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\nInnehåller elevens svar samma fakta/betydelse som facit (även om det är formulerat med andra ord)? Svara ENDAST JA eller NEJ.`;
+      const prompt = `Fråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\nInnehåller elevens svar samma fakta/betydelse som facit (även om det är formulerat med andra ord eller översatt som t.ex. yes/ja)? Svara ENDAST JA eller NEJ.`;
       const res = await fetch(getAiUrl(db.key), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: new Array({ parts: new Array({ text: prompt }) }) })
