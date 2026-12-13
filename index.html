@@ -59,8 +59,7 @@
     </div>
 
     <div class="grid">
-      <div class="mbtn full" onclick="openCam()"><b>📷 Fota frågor & svar (AI)</b><br><small style="color:#78350F">Ta bild på ditt papper så skapar AI:n en mapp med dina frågor</small></div>
-      <div class="mbtn" onclick="startQ('norm')"><b>1. Normalt test</b><br><small style="color:var(--mut)">AI-rättning & hantera fel</small></div>
+      <div class="mbtn" onclick="startQ('norm')"><b>1. Normalt test</b><br><small style="color:var(--mut)">Smart AI-rättning</small></div>
       <div class="mbtn" onclick="startQ('rq')"><b>2. Re-Quiz</b><br><small style="color:var(--mut)">Kör om sparade fel</small></div>
       <div class="mbtn" onclick="openMem()"><b>3. Memory</b><br><small style="color:var(--mut)">Ensam eller P1 vs P2</small></div>
       <div class="mbtn" onclick="startFC()"><b>4. Flashcards</b><br><small style="color:var(--mut)">Vändbara pluggkort</small></div>
@@ -73,9 +72,9 @@
   <div id="v-set" class="hide">
     <div class="nav"><button class="btn sec sm" onclick="home()">⬅ Tillbaka</button><b>⚙️ Inställningar</b></div>
     <div class="card">
-      <h4 style="margin:0 0 6px;">🤖 AI-nyckel (För kamera & smart rättning)</h4>
-      <p style="font-size:0.8rem;color:var(--mut);margin:0 0 6px;">Klistra in din gratis Gemini API-nyckel från Google AI Studio:</p>
-      <input type="text" id="api-key" placeholder="Klistra in AQ... eller AIzaSy... här" oninput="saveKey()">
+      <h4 style="margin:0 0 6px;">🤖 AI-nyckel (För smart rättning)</h4>
+      <p style="font-size:0.8rem;color:var(--mut);margin:0 0 6px;">Klistra in din gratis Groq API-nyckel (börjar på gsk_...):</p>
+      <input type="text" id="api-key" placeholder="Klistra in gsk_... här" oninput="saveKey()">
       <button class="btn grn" onclick="testAI()">🧪 Testa om AI-nyckeln fungerar</button>
       <p id="key-st" style="font-size:0.82rem;font-weight:700;margin:8px 0 0;"></p>
     </div>
@@ -95,17 +94,6 @@
     </div>
     <div class="card">
       <button class="btn red" onclick="resetAll()">🔄 Nollställ hela appen</button>
-    </div>
-  </div>
-
-  <div id="v-cam" class="hide">
-    <div class="nav"><button class="btn sec sm" onclick="home()">⬅ Tillbaka</button><b>📷 AI-Kamera</b></div>
-    <div class="card">
-      <p style="font-size:0.85rem;color:var(--mut);margin-top:0;">Ta kort på dina instuderingsfrågor och svar. AI:n skapar automatiskt en mapp med <b>dina exakta frågor och svar</b>.</p>
-      <input type="text" id="cam-fname" placeholder="Namn på ny mapp (t.ex. Fysik)...">
-      <input type="file" id="cam-in" accept="image/*" capture="environment" class="hide" onchange="scanWithAI(event)">
-      <button class="btn pri" onclick="document.getElementById('cam-in').click()">📸 Ta bild & Skapa mapp</button>
-      <p id="ai-st" style="font-size:0.88rem;font-weight:700;color:#B45309;margin-top:12px;"></p>
     </div>
   </div>
 
@@ -173,58 +161,34 @@ const defDB = { cur: 'Exempelmapp', f: { 'Exempelmapp': new Array({q:'Vad heter 
 let db = JSON.parse(localStorage.getItem('psDB')) || JSON.parse(JSON.stringify(defDB));
 let tmr, qL=new Array(), qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mSc=new Array(0,0), mC=new Array(), mO=new Array(), mLk=false, tR=60, tS=0, tC=0, audCtx=null, musInt=null;
 
-async function callGemini(parts) {
-  const host = new Array(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109).map(c => String.fromCharCode(c)).join('');
+async function callAI(promptText) {
   const cleanKey = db.key.trim();
-  const attempts = [
-    { ver: 'v1beta', model: 'gemini-2.5-flash', useHeader: true },
-    { ver: 'v1beta', model: 'gemini-2.5-flash', useHeader: false },
-    { ver: 'v1beta', model: 'gemini-2.5-flash-lite', useHeader: true },
-    { ver: 'v1beta', model: 'gemini-2.0-flash', useHeader: false },
-    { ver: 'v1', model: 'gemini-2.5-flash', useHeader: false }
-  ];
-  let firstErr = '';
-  const bodyData = JSON.stringify({
-    contents: [{ parts: parts }],
-    safetySettings: [
-      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
-    ]
+  const host = new Array(97,112,105,46,103,114,111,113,46,99,111,109).map(c => String.fromCharCode(c)).join('');
+  const res = await fetch('https://' + host + '/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + cleanKey
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: new Array({ role: 'user', content: promptText }),
+      temperature: 0.1
+    })
   });
-
-  for (let i = 0; i < attempts.length; i++) {
-    const a = attempts[i];
-    try {
-      const url = a.useHeader
-        ? 'https://' + host + '/' + a.ver + '/models/' + a.model + ':generateContent'
-        : 'https://' + host + '/' + a.ver + '/models/' + a.model + ':generateContent?key=' + encodeURIComponent(cleanKey);
-      const headers = { 'Content-Type': 'application/json' };
-      if (a.useHeader) headers['x-goog-api-key'] = cleanKey;
-
-      const res = await fetch(url, { method: 'POST', headers: headers, body: bodyData });
-      const data = await res.json();
-      if (data.error) {
-        if (!firstErr) firstErr = data.error.message;
-        continue;
-      }
-      return data.candidates[0].content.parts[0].text;
-    } catch (e) {
-      if (!firstErr) firstErr = e.message;
-    }
-  }
-  throw new Error(firstErr || 'Kunde inte nå AI-servern');
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.choices[0].message.content;
 }
 
 function save() { localStorage.setItem('psDB', JSON.stringify(db)); ui(); }
 function applyTheme() {
   const th = {
-    yellow: ['#FFFDF0','#FFFFFF','#1F2937','#FDE68A'],
-    green: ['#ECFDF5','#FFFFFF','#1F2937','#A7F3D0'],
-    blue: ['#EFF6FF','#FFFFFF','#1F2937','#BFDBFE'],
-    purple: ['#F5F3FF','#FFFFFF','#1F2937','#DDD6FE'],
-    dark: ['#111827','#1F2937','#F9FAFB','#374151']
+    yellow: new Array('#FFFDF0','#FFFFFF','#1F2937','#FDE68A'),
+    green: new Array('#ECFDF5','#FFFFFF','#1F2937','#A7F3D0'),
+    blue: new Array('#EFF6FF','#FFFFFF','#1F2937','#BFDBFE'),
+    purple: new Array('#F5F3FF','#FFFFFF','#1F2937','#DDD6FE'),
+    dark: new Array('#111827','#1F2937','#F9FAFB','#374151')
   }[db.theme || 'yellow'];
   document.documentElement.style.setProperty('--bg', th[0]);
   document.documentElement.style.setProperty('--card', th[1]);
@@ -237,7 +201,7 @@ function toggleMusic() {
   const btn = document.getElementById('mus-btn');
   if(musInt) { clearInterval(musInt); musInt = null; btn.innerText = '▶️ Starta pluggmusik'; return; }
   audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
-  const notes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63]; let ni = 0;
+  const notes = new Array(261.63, 329.63, 392.00, 493.88, 392.00, 329.63); let ni = 0;
   const playNote = () => {
     const osc = audCtx.createOscillator(), g = audCtx.createGain();
     osc.type = 'sine'; osc.frequency.value = notes[ni % notes.length]; ni++;
@@ -254,11 +218,11 @@ function ui() {
   applyTheme();
   const s = document.getElementById('f-sel'); s.innerHTML = '';
   Object.keys(db.f).forEach(k => { let o=document.createElement('option'); o.value=k; o.innerText=k; if(k===db.cur)o.selected=true; s.appendChild(o); });
-  document.getElementById('f-cnt').innerText = (db.f[db.cur]||[]).length + ' frågor';
+  document.getElementById('f-cnt').innerText = (db.f[db.cur]||new Array()).length + ' frågor';
   document.getElementById('rq-cnt').innerText = 'Re-Quiz: ' + db.rq.length + ' st';
 }
 function chgF() { db.cur = document.getElementById('f-sel').value; save(); }
-function newF() { let n = prompt('Namn på ny mapp:'); if(n && n.trim()){ db.f[n.trim()]=db.f[n.trim()]||[]; db.cur=n.trim(); save(); } }
+function newF() { let n = prompt('Namn på ny mapp:'); if(n && n.trim()){ db.f[n.trim()]=db.f[n.trim()]||new Array(); db.cur=n.trim(); save(); } }
 function delF() {
   if(Object.keys(db.f).length <= 1) return alert('Du måste ha minst en mapp kvar!');
   if(confirm('Ta bort mappen "' + db.cur + '"?')) { delete db.f[db.cur]; db.cur = Object.keys(db.f)[0]; save(); }
@@ -266,7 +230,7 @@ function delF() {
 function resetAll() {
   if(confirm('Radera alla mappar och återställ appen?')) { let k=db.key; localStorage.removeItem('psDB'); db = JSON.parse(JSON.stringify(defDB)); db.key=k; save(); home(); }
 }
-function show(id) { ['v-home','v-set','v-cam','v-quiz','v-fc','v-mem','v-time','v-mng'].forEach(v=>document.getElementById(v).classList.add('hide')); document.getElementById(id).classList.remove('hide'); }
+function show(id) { new Array('v-home','v-set','v-quiz','v-fc','v-mem','v-time','v-mng').forEach(v=>document.getElementById(v).classList.add('hide')); document.getElementById(id).classList.remove('hide'); }
 function home() { clearInterval(tmr); document.getElementById('q-in').classList.remove('hide'); show('v-home'); ui(); }
 
 function openSet() { show('v-set'); document.getElementById('api-key').value = db.key || ''; document.getElementById('key-st').innerText = db.key ? 'Nyckel sparad. Tryck på Testa-knappen ovan.' : ''; }
@@ -276,41 +240,15 @@ async function testAI() {
   if(!db.key) { st.style.color='#EF4444'; st.innerText='⚠️ Klistra in en API-nyckel först!'; return; }
   st.style.color='#B45309'; st.innerText='⏳ Testar anslutning till AI...';
   try {
-    const r = await callGemini([{ text: 'Svara bara med ordet FUNGERAR' }]);
+    const r = await callAI('Svara bara med ordet FUNGERAR');
     st.style.color='#10B981'; st.innerText='✅ AI fungerar perfekt! (' + r.trim() + ')';
   } catch(e) {
     st.style.color='#EF4444'; st.innerText='❌ Fel på nyckeln: ' + e.message;
   }
 }
 
-function openCam() {
-  if(!db.key) { alert('Lägg in din gratis Gemini API-nyckel under ⚙️ Inställningar uppe i hörnet först!'); return openSet(); }
-  show('v-cam'); document.getElementById('ai-st').innerText = '';
-}
-async function scanWithAI(e) {
-  const file = e.target.files[0]; if(!file) return;
-  const st = document.getElementById('ai-st');
-  const fname = document.getElementById('cam-fname').value.trim() || ('Fotad mapp ' + (Object.keys(db.f).length + 1));
-  st.innerText = '⏳ AI:n läser av dina frågor och svar...';
-  const reader = new FileReader();
-  reader.onload = async () => {
-    const base64 = reader.result.split(',')[1];
-    const prompt = 'Läs av alla frågor och svar på bilden exakt som användaren har skrivit dem. Hitta INTE på egna svar. Svara ENDAST med en giltig JSON-array i formatet: [{"q":"fråga 1","a":"svar 1"}]';
-    try {
-      const text = await callGemini([{ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }]);
-      let raw = text.replace(/```json|```/g, '').trim();
-      const parsed = JSON.parse(raw);
-      if(Array.isArray(parsed) && parsed.length > 0) {
-        db.f[fname] = parsed; db.cur = fname; save();
-        st.innerText = `✅ Klart! Skapade "${fname}" med ${parsed.length} frågor!`;
-        setTimeout(() => home(), 1500);
-      } else st.innerText = '❌ Hittade inga frågor och svar på bilden.';
-    } catch(err) { st.innerText = '❌ Fel: ' + err.message; }
-  };
-  reader.readAsDataURL(file);
-}
 function startQ(m) {
-  qM = m; qL = m==='rq' ? db.rq.slice() : (db.f[db.cur]||[]).slice();
+  qM = m; qL = m==='rq' ? db.rq.slice() : (db.f[db.cur]||new Array()).slice();
   if(!qL.length) return alert(m==='rq' ? 'Inga frågor i Re-Quiz!' : 'Mappen är tom!');
   qI=0; qS=0; document.getElementById('q-badge').innerText = m==='norm'?'Normalt':m==='rq'?'Re-Quiz':'Strikt';
   show('v-quiz'); renQ();
@@ -344,8 +282,8 @@ async function chkQ() {
   } else if(db.key) {
     fb.className = 'fb'; fb.innerHTML = '⏳ AI:n rättar ditt svar...';
     try {
-      const prompt = `Du är en lärare som rättar ett prov.\nFråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\nRegler:\n- Om facit har flera alternativ (t.ex. "50,9 eller 60") är det RÄTT om eleven svarar ETT av alternativen.\n- Ignorera enheter (t.ex. "60kr" = "60") och godkänn synonymer/översättningar (t.ex. "yes" = "ja", "10" = "tio").\nSvara ENDAST med JA eller NEJ.`;
-      const ans = await callGemini([{ text: prompt }]);
+      const prompt = `Du är en schysst men rättvis lärare som rättar ett prov.\nFråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\n\nRegler för rättning:\n- Det ska rättas som ett prov fast lite snällare: eleven måste få med den viktiga faktan eller poängen från facit, men behöver inte använda exakt samma ord.\n- Godkänn egna formuleringar, synonymer, rimliga förkortningar och mindre stavfel så länge innebörden stämmer.\n- Om facit har flera alternativ (t.ex. "50,9 eller 60") räcker det att eleven svarar ETT av alternativen.\n- Ignorera enheter (t.ex. "60kr" = "60") och godkänn siffror skrivna med bokstäver ("10" = "tio").\n- Svara NEJ om svaret är för vagt, bara är en gissning eller saknar själva kärnan i facit.\n\nSvara ENDAST med ordet JA eller NEJ.`;
+      const ans = await callAI(prompt);
       ok = ans.trim().toUpperCase().includes('JA');
     } catch(e) {
       aiNote = `<div style="font-size:0.75rem;color:#B45309;margin-top:4px;">(AI-fel: ${e.message})</div>`;
@@ -380,7 +318,7 @@ function nxtQ() {
   }
 }
 
-function startFC() { if(!(db.f[db.cur]||[]).length) return alert('Mappen är tom!'); fcI=0; fcF=false; show('v-fc'); renFC(); }
+function startFC() { if(!(db.f[db.cur]||new Array()).length) return alert('Mappen är tom!'); fcI=0; fcF=false; show('v-fc'); renFC(); }
 function renFC() {
   let l = db.f[db.cur]; document.getElementById('fc-p').innerText = (fcI+1)+'/'+l.length;
   let c = document.getElementById('fc-c'); c.innerText = fcF ? l[fcI].a : l[fcI].q; c.style.background = fcF ? '#ECFDF5' : '#FFFBEB';
@@ -388,9 +326,9 @@ function renFC() {
 function flipFC() { fcF=!fcF; renFC(); }
 function moveFC(d) { let l=db.f[db.cur]; fcI=(fcI+d+l.length)%l.length; fcF=false; renFC(); }
 
-function openMem() { if((db.f[db.cur]||[]).length<2) return alert('Minst 2 frågor krävs!'); show('v-mem'); document.getElementById('m-set').classList.remove('hide'); document.getElementById('m-brd').classList.add('hide'); }
+function openMem() { if((db.f[db.cur]||new Array()).length<2) return alert('Minst 2 frågor krävs!'); show('v-mem'); document.getElementById('m-set').classList.remove('hide'); document.getElementById('m-brd').classList.add('hide'); }
 function startMem(p) {
-  mP=p; mT=1; mSc=[0,0]; mO=[]; mLk=false; mC=[];
+  mP=p; mT=1; mSc=new Array(0,0); mO=new Array(); mLk=false; mC=new Array();
   db.f[db.cur].slice(0,6).forEach((it,i)=>{ mC.push({id:i,t:'❓ '+it.q,ok:false}); mC.push({id:i,t:'💡 '+it.a,ok:false}); });
   mC.sort(()=>Math.random()-0.5); document.getElementById('m-set').classList.add('hide'); document.getElementById('m-brd').classList.remove('hide'); renMem();
 }
@@ -404,20 +342,20 @@ function clkMem(i) {
   if(mLk||mO.includes(i)||mC[i].ok) return; mO.push(i); renMem();
   if(mO.length===2) {
     mLk=true; let a=mO[0], b=mO[1];
-    if(mC[a].id===mC[b].id) setTimeout(()=>{ mC[a].ok=mC[b].ok=true; mSc[mT-1]++; mO=[]; mLk=false; renMem(); if(mC.every(x=>x.ok)) alert('Klart!'); },500);
-    else setTimeout(()=>{ mO=[]; if(mP===2) mT=mT===1?2:1; mLk=false; renMem(); },1000);
+    if(mC[a].id===mC[b].id) setTimeout(()=>{ mC[a].ok=mC[b].ok=true; mSc[mT-1]++; mO=new Array(); mLk=false; renMem(); if(mC.every(x=>x.ok)) alert('Klart!'); },500);
+    else setTimeout(()=>{ mO=new Array(); if(mP===2) mT=mT===1?2:1; mLk=false; renMem(); },1000);
   }
 }
 
 function startTime() {
-  if((db.f[db.cur]||[]).length<2) return alert('Minst 2 frågor krävs!');
+  if((db.f[db.cur]||new Array()).length<2) return alert('Minst 2 frågor krävs!');
   tR=60; tS=0; tC=0; show('v-time'); nxtT();
   tmr=setInterval(()=>{ tR--; document.getElementById('t-rem').innerText='⏱️ '+tR+'s'; if(tR<=0){ clearInterval(tmr); alert('Tiden ute! Poäng: '+tS); home(); } },1000);
 }
 function nxtT() {
   let l=db.f[db.cur], it=l[Math.floor(Math.random()*l.length)];
   document.getElementById('t-q').innerText=it.q; document.getElementById('t-sc').innerText=tS+' p'; document.getElementById('t-cmb').innerText=tC>1?'🔥 '+tC+'x COMBO!':'';
-  let opts=[it.a]; while(opts.length<Math.min(4,l.length)){ let r=l[Math.floor(Math.random()*l.length)].a; if(!opts.includes(r))opts.push(r); }
+  let opts=new Array(it.a); while(opts.length<Math.min(4,l.length)){ let r=l[Math.floor(Math.random()*l.length)].a; if(!opts.includes(r))opts.push(r); }
   opts.sort(()=>Math.random()-0.5); let bx=document.getElementById('t-opt'); bx.innerHTML='';
   opts.forEach(o=>{ let b=document.createElement('button'); b.className='btn sec'; b.innerText=o; b.onclick=()=>{ if(o===it.a){tC++;tS+=10*tC;}else tC=0; nxtT(); }; bx.appendChild(b); });
 }
@@ -426,7 +364,7 @@ function openMng() { show('v-mng'); document.getElementById('m-fname').innerText
 function addQ() { let q=document.getElementById('new-q').value.trim(), a=document.getElementById('new-a').value.trim(); if(!q||!a) return alert('Fyll i båda!'); db.f[db.cur].push({q,a}); save(); document.getElementById('new-q').value=''; document.getElementById('new-a').value=''; renMng(); }
 function delQ(i) { db.f[db.cur].splice(i,1); save(); renMng(); }
 function renMng() {
-  let l=db.f[db.cur]||[], d=document.getElementById('m-list'); d.innerHTML=l.length?'':'Tomt än.';
+  let l=db.f[db.cur]||new Array(), d=document.getElementById('m-list'); d.innerHTML=l.length?'':'Tomt än.';
   l.forEach((it,i)=>{ d.innerHTML+=`<div class="qrow"><div><b>${it.q}</b><br><small>${it.a}</small></div><button class="btn red sm" onclick="delQ(${i})">🗑️</button></div>`; });
 }
 function expF() { let c=btoa(unescape(encodeURIComponent(JSON.stringify({n:db.cur,q:db.f[db.cur]})))); navigator.clipboard.writeText(c).then(()=>alert('Delningskod kopierad!')).catch(()=>prompt('Kopiera koden:',c)); }
