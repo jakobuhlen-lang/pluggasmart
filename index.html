@@ -164,21 +164,33 @@ let tmr, qL=new Array(), qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mS
 async function callAI(promptText) {
   const cleanKey = db.key.trim();
   const host = new Array(97,112,105,46,103,114,111,113,46,99,111,109).map(c => String.fromCharCode(c)).join('');
-  const res = await fetch('https://' + host + '/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + cleanKey
-    },
-    body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
-      messages: new Array({ role: 'user', content: promptText }),
-      temperature: 0.1
-    })
-  });
-  const data = await res.json();
-  if (data.error) throw new Error(data.error.message);
-  return data.choices[0].message.content;
+  const models = new Array('openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant');
+  let firstErr = '';
+  for (let i = 0; i < models.length; i++) {
+    try {
+      const res = await fetch('https://' + host + '/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + cleanKey
+        },
+        body: JSON.stringify({
+          model: models[i],
+          messages: new Array({ role: 'user', content: promptText }),
+          temperature: 0.1
+        })
+      });
+      const data = await res.json();
+      if (data.error) {
+        if (!firstErr) firstErr = data.error.message;
+        continue;
+      }
+      return data.choices[0].message.content;
+    } catch (e) {
+      if (!firstErr) firstErr = e.message;
+    }
+  }
+  throw new Error(firstErr || 'Kunde inte nå AI-servern');
 }
 
 function save() { localStorage.setItem('psDB', JSON.stringify(db)); ui(); }
