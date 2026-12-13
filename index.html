@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="sv">
 <head>
 <meta charset="UTF-8">
@@ -74,8 +74,9 @@
     <div class="card">
       <h4 style="margin:0 0 6px;">🤖 AI-nyckel (För kamera & smart rättning)</h4>
       <p style="font-size:0.8rem;color:var(--mut);margin:0 0 6px;">Klistra in din gratis Gemini API-nyckel från Google AI Studio:</p>
-      <input type="password" id="api-key" placeholder="Klistra in AIzaSy... här" onchange="saveKey()">
-      <p id="key-st" style="font-size:0.8rem;color:var(--grn);font-weight:700;margin:6px 0 0;"></p>
+      <input type="text" id="api-key" placeholder="Klistra in AIzaSy... här" oninput="saveKey()">
+      <button class="btn grn" onclick="testAI()">🧪 Testa om AI-nyckeln fungerar</button>
+      <p id="key-st" style="font-size:0.82rem;font-weight:700;margin:8px 0 0;"></p>
     </div>
     <div class="card">
       <h4 style="margin:0 0 6px;">🎨 Bakgrundsfärg</h4>
@@ -171,9 +172,31 @@ const defDB = { cur: 'Exempelmapp', f: { 'Exempelmapp': new Array({q:'Vad heter 
 let db = JSON.parse(localStorage.getItem('psDB')) || JSON.parse(JSON.stringify(defDB));
 let tmr, qL=new Array(), qI=0, qS=0, qM='norm', fcI=0, fcF=false, mP=1, mT=1, mSc=new Array(0,0), mC=new Array(), mO=new Array(), mLk=false, tR=60, tS=0, tC=0, audCtx=null, musInt=null;
 
-function getAiUrl(k) {
+async function callGemini(parts) {
   const host = new Array(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109).map(c => String.fromCharCode(c)).join('');
-  return 'https://' + host + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + k;
+  const models = new Array('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash');
+  let lastErr = '';
+  for (let i = 0; i < models.length; i++) {
+    try {
+      const url = 'https://' + host + '/v1beta/models/' + models[i] + ':generateContent?key=' + db.key.trim();
+      const res = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: new Array({ parts: parts }),
+          safetySettings: new Array(
+            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+          )
+        })
+      });
+      const data = await res.json();
+      if (data.error) { lastErr = data.error.message; continue; }
+      return data.candidates[0].content.parts[0].text;
+    } catch (e) { lastErr = e.message; }
+  }
+  throw new Error(lastErr || 'Kunde inte nå AI-servern');
 }
 
 function save() { localStorage.setItem('psDB', JSON.stringify(db)); ui(); }
@@ -228,8 +251,19 @@ function resetAll() {
 function show(id) { new Array('v-home','v-set','v-cam','v-quiz','v-fc','v-mem','v-time','v-mng').forEach(v=>document.getElementById(v).classList.add('hide')); document.getElementById(id).classList.remove('hide'); }
 function home() { clearInterval(tmr); document.getElementById('q-in').classList.remove('hide'); show('v-home'); ui(); }
 
-function openSet() { show('v-set'); document.getElementById('api-key').value = db.key || ''; document.getElementById('key-st').innerText = db.key ? '✅ AI-nyckel sparad!' : ''; }
-function saveKey() { db.key = document.getElementById('api-key').value.trim(); save(); document.getElementById('key-st').innerText = db.key ? '✅ AI-nyckel sparad!' : ''; }
+function openSet() { show('v-set'); document.getElementById('api-key').value = db.key || ''; document.getElementById('key-st').innerText = db.key ? 'Nyckel sparad. Tryck på Testa-knappen ovan.' : ''; }
+function saveKey() { db.key = document.getElementById('api-key').value.trim(); save(); }
+async function testAI() {
+  const st = document.getElementById('key-st');
+  if(!db.key) { st.style.color='#EF4444'; st.innerText='⚠️ Klistra in en API-nyckel först!'; return; }
+  st.style.color='#B45309'; st.innerText='⏳ Testar anslutning till AI...';
+  try {
+    const r = await callGemini(new Array({ text: 'Svara bara med ordet FUNGERAR' }));
+    st.style.color='#10B981'; st.innerText='✅ AI fungerar perfekt! (' + r.trim() + ')';
+  } catch(e) {
+    st.style.color='#EF4444'; st.innerText='❌ Fel på nyckeln: ' + e.message;
+  }
+}
 
 function openCam() {
   if(!db.key) { alert('Lägg in din gratis Gemini API-nyckel under ⚙️ Inställningar uppe i hörnet först!'); return openSet(); }
@@ -245,13 +279,8 @@ async function scanWithAI(e) {
     const base64 = reader.result.split(',')[1];
     const prompt = 'Läs av alla frågor och svar på bilden exakt som användaren har skrivit dem. Hitta INTE på egna svar. Svara ENDAST med en giltig JSON-array i formatet: [{"q":"fråga 1","a":"svar 1"}]';
     try {
-      const res = await fetch(getAiUrl(db.key), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: new Array({ parts: new Array({ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }) }) })
-      });
-      const data = await res.json();
-      if(data.error) throw new Error(data.error.message);
-      let raw = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+      const text = await callGemini(new Array({ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }));
+      let raw = text.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(raw);
       if(Array.isArray(parsed) && parsed.length > 0) {
         db.f[fname] = parsed; db.cur = fname; save();
@@ -274,32 +303,36 @@ function renQ() {
   document.getElementById('q-sub').classList.remove('hide'); document.getElementById('q-fb').classList.add('hide');
 }
 function sim(u, c) {
-  const cl = s => s.toLowerCase().replace(/[.,!?]/g,'').trim();
-  u=cl(u); c=cl(c); if(!u) return false; if(u===c) return true;
-  let cw = c.split(/\s+/).filter(w=>w.length>2); if(!cw.length) return u===c;
-  return (cw.filter(w=>u.includes(w)).length / cw.length) >= 0.6;
+  const cl = s => s.toLowerCase().replace(/[.,!?]/g,'').replace(/kr\b/g,'').trim();
+  u = cl(u); if(!u) return false;
+  const alts = c.split(/\s+eller\s+/i);
+  for(let i=0; i<alts.length; i++) {
+    let a = cl(alts[i]);
+    if(u === a) return true;
+    let cw = a.split(/\s+/).filter(w=>w.length>2);
+    if(cw.length && (cw.filter(w=>u.includes(w)).length / cw.length) >= 0.6) return true;
+  }
+  return false;
 }
 async function chkQ() {
   let u = document.getElementById('q-in').value, it = qL[qI];
   if(!u.trim()) return;
   document.getElementById('q-in').disabled = true; document.getElementById('q-sub').classList.add('hide');
   let fb = document.getElementById('q-fb'); fb.classList.remove('hide');
-  let ok = false;
+  let ok = false, aiNote = '';
 
   if(qM === 'strict') {
     ok = (u.trim() === it.a.trim());
   } else if(db.key) {
     fb.className = 'fb'; fb.innerHTML = '⏳ AI:n rättar ditt svar...';
     try {
-      const prompt = `Fråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\nInnehåller elevens svar samma fakta/betydelse som facit (även om det är formulerat med andra ord eller översatt som t.ex. yes/ja)? Svara ENDAST JA eller NEJ.`;
-      const res = await fetch(getAiUrl(db.key), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: new Array({ parts: new Array({ text: prompt }) }) })
-      });
-      const data = await res.json();
-      const ans = data.candidates[0].content.parts[0].text.trim().toUpperCase();
-      ok = ans.includes('JA');
-    } catch(e) { ok = sim(u, it.a); }
+      const prompt = `Du är en lärare som rättar ett prov.\nFråga: "${it.q}"\nFacit: "${it.a}"\nElevens svar: "${u}"\nRegler:\n- Om facit har flera alternativ (t.ex. "50,9 eller 60") är det RÄTT om eleven svarar ETT av alternativen.\n- Ignorera enheter (t.ex. "60kr" = "60") och godkänn synonymer/översättningar (t.ex. "yes" = "ja", "10" = "tio").\nSvara ENDAST med JA eller NEJ.`;
+      const ans = await callGemini(new Array({ text: prompt }));
+      ok = ans.trim().toUpperCase().includes('JA');
+    } catch(e) {
+      aiNote = `<div style="font-size:0.75rem;color:#B45309;margin-top:4px;">(AI-fel: ${e.message})</div>`;
+      ok = sim(u, it.a);
+    }
   } else {
     ok = sim(u, it.a);
   }
@@ -311,7 +344,7 @@ async function chkQ() {
     fb.className='fb';
     fb.innerHTML = qM==='strict'
       ? `<b>❌ Fel (Strikt)</b><br>Exakt svar: <b>${it.a}</b><button class="btn pri" onclick="nxtQ()">Nästa ➡</button>`
-      : `<b>❌ Inte helt rätt</b><br>Facit: <b>${it.a}</b><button class="btn grn" onclick="wOpt(1)">1. Jag hade rätt</button><button class="btn pri" onclick="wOpt(2)">2. Lägg i Re-Quiz</button><button class="btn sec" onclick="wOpt(3)">3. Tar den nästa gång</button>`;
+      : `<b>❌ Inte helt rätt</b><br>Facit: <b>${it.a}</b>${aiNote}<button class="btn grn" onclick="wOpt(1)">1. Jag hade rätt</button><button class="btn pri" onclick="wOpt(2)">2. Lägg i Re-Quiz</button><button class="btn sec" onclick="wOpt(3)">3. Tar den nästa gång</button>`;
   }
 }
 function wOpt(c) {
